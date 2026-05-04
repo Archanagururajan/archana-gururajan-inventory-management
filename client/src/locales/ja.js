@@ -6,8 +6,30 @@ export default {
     orders: '注文',
     finance: '財務',
     demandForecast: '需要予測',
+    restocking: '在庫補充',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
+  },
+
+  restocking: {
+    title: '在庫補充',
+    budgetLabel: '利用可能予算',
+    remainingBudget: '残余予算',
+    itemsSelected: '選択品目数',
+    placeOrder: '注文する',
+    orderPlaced: '注文完了',
+    estimatedDelivery: '納期予定',
+    leadTime: 'リードタイム',
+    noItemsInBudget: '現在の予算内で推奨できる品目がありません。',
+    recommendedItems: '推奨品目',
+    sku: 'SKU',
+    itemName: '品目名',
+    trend: 'トレンド',
+    quantity: '数量',
+    unitCost: '単価',
+    total: '合計',
+    days: '日',
+    remove: '削除'
   },
 
   // Dashboard

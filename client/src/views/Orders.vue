@@ -27,6 +27,40 @@
         </div>
       </div>
 
+      <div v-if="submittedOrders.length > 0" class="card submitted-orders-card">
+        <div class="card-header">
+          <h3 class="card-title submitted-title">Submitted Orders</h3>
+        </div>
+        <div class="table-container">
+          <table class="orders-table submitted-table">
+            <thead>
+              <tr>
+                <th class="col-order-number">Order Number</th>
+                <th class="col-items">Items</th>
+                <th class="col-status">Status</th>
+                <th class="col-date">Order Date</th>
+                <th class="col-date">Estimated Delivery</th>
+                <th class="col-lead-time">Lead Time</th>
+                <th class="col-value">Total Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="order in submittedOrders" :key="order.id">
+                <td class="col-order-number"><strong>{{ order.order_number }}</strong></td>
+                <td class="col-items">{{ order.items.length }} items</td>
+                <td class="col-status">
+                  <span class="badge badge-submitted">Submitted</span>
+                </td>
+                <td class="col-date">{{ formatDate(order.order_date) }}</td>
+                <td class="col-date">{{ formatDate(order.expected_delivery) }}</td>
+                <td class="col-lead-time">{{ getLeadTime(order) }} days</td>
+                <td class="col-value"><strong>{{ formatCurrency(order.total_value) }}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-header">
           <h3 class="card-title">{{ t('orders.allOrders') }} ({{ orders.length }})</h3>
@@ -153,6 +187,21 @@ export default {
       })
     }
 
+    const formatCurrency = (value) => {
+      return currencySymbol.value + value.toLocaleString()
+    }
+
+    const submittedOrders = computed(() =>
+      orders.value.filter(o => o.status === 'Submitted')
+    )
+
+    const getLeadTime = (order) => {
+      const orderDate = new Date(order.order_date)
+      const delivery = new Date(order.expected_delivery)
+      const days = Math.round((delivery - orderDate) / (1000 * 60 * 60 * 24))
+      return days
+    }
+
     onMounted(loadOrders)
 
     return {
@@ -163,9 +212,12 @@ export default {
       getOrdersByStatus,
       getOrderStatusClass,
       formatDate,
+      formatCurrency,
       currencySymbol,
       translateProductName,
-      translateCustomerName
+      translateCustomerName,
+      submittedOrders,
+      getLeadTime
     }
   }
 }
@@ -201,6 +253,35 @@ export default {
 
 .col-value {
   width: 120px;
+}
+
+/* Submitted orders section */
+.submitted-orders-card {
+  margin-bottom: 1.5rem;
+}
+
+.submitted-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 1rem;
+}
+
+.submitted-table .col-items {
+  width: 100px;
+}
+
+.col-lead-time {
+  width: 110px;
+}
+
+.badge-submitted {
+  background: #f3e8ff;
+  color: #7e22ce;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 /* Items details styling */
