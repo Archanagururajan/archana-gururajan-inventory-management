@@ -3,6 +3,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Optional
 from pydantic import BaseModel
 from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders
+from datetime import datetime, timedelta
+import uuid
+
+# In-memory list for restocking orders submitted via POST /api/orders
+submitted_orders = []
 
 app = FastAPI(title="Factory Inventory Management System")
 
@@ -120,6 +125,13 @@ class CreatePurchaseOrderRequest(BaseModel):
     expected_delivery_date: str
     notes: Optional[str] = None
 
+class CreateOrderRequest(BaseModel):
+    customer: str
+    items: List[dict]  # [{sku, name, quantity, unit_price}]
+    warehouse: Optional[str] = None
+    category: Optional[str] = None
+    lead_time_days: int = 14
+
 # API endpoints
 @app.get("/")
 def root():
@@ -149,9 +161,29 @@ def get_orders(
     month: Optional[str] = None
 ):
     """Get all orders with optional filtering"""
-    filtered_orders = apply_filters(orders, warehouse, category, status)
+    all_orders = orders + submitted_orders
+    filtered_orders = apply_filters(all_orders, warehouse, category, status)
     filtered_orders = filter_by_month(filtered_orders, month)
     return filtered_orders
+
+@app.post("/api/orders", response_model=Order)
+def create_order(order_req: CreateOrderRequest):
+    """Create a restocking order"""
+    now = datetime.utcnow()
+    new_order = {
+        "id": str(uuid.uuid4()),
+        "order_number": f"REST-{now.year}-{str(len(submitted_orders) + 1).zfill(4)}",
+        "customer": order_req.customer,
+        "items": order_req.items,
+        "status": "Submitted",
+        "order_date": now.isoformat(),
+        "expected_delivery": (now + timedelta(days=order_req.lead_time_days)).isoformat(),
+        "total_value": round(sum(i["quantity"] * i["unit_price"] for i in order_req.items), 2),
+        "warehouse": order_req.warehouse,
+        "category": order_req.category,
+    }
+    submitted_orders.append(new_order)
+    return new_order
 
 @app.get("/api/orders/{order_id}", response_model=Order)
 def get_order(order_id: str):
